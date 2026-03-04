@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Haile-Manas Academy | Smart Calculator ★ Formula Display</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        :root {
+            --bg-gradient-start: #d4e9ff;
+            --bg-gradient-end: #a6d0fa;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --card-bg-solid: rgba(255, 255, 255, 0.95);
+            --text-primary: #1a3b5c;
+            --text-secondary: #2c5778;
+            --border-light: rgba(42, 111, 151, 0.2);
+            --accent-light: #7fc3e0;
+            --accent-medium: #3a8bb9;
+            --accent-deep: #1a5f8a;
+            --shadow: 0 20px 40px -12px rgba(0, 60, 100, 0.25);
+            --error: #c44545;
+            --chart-bg: white;
+            --chart-text: #1a3b5c;
+            --formula-bg: rgba(58, 139, 185, 0.1);
+        }
+
+        body.dark {
+            --bg-gradient-start: #0a2538;
+            --bg-gradient-end: #0b3348;
+            --card-bg: rgba(15, 35, 55, 0.9);
+            --card-bg-solid: rgba(15, 35, 55, 0.95);
+            --text-primary: #e2edf7;
+            --text-secondary: #b5d0e5;
+            --border-light: rgba(100, 170, 220, 0.2);
+            --accent-light: #4f9ac7;
+            --accent-medium: #2c7fb8;
+            --accent-deep: #7fc3e0;
+            --shadow: 0 20px 40px -12px #00000080;
+            --error: #ff7b7b;
+            --chart-bg: #1a2a3a;
+            --chart-text: #e2edf7;
+            --formula-bg: rgba(79, 154, 199, 0.15);
+        }
+
+        body {
+            background: linear-gradient(145deg, var(--bg-gradient-start), var(--bg-gradient-end));
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background 0.3s, color 0.2s;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 48px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light);
+            overflow: hidden;
+            transition: background 0.3s, border-color 0.2s;
+        }
+
+        .app-header {
+            padding: 24px 32px;
+            border-bottom: 2px solid var(--accent-deep);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(to right, rgba(26, 95, 138, 0.05), transparent);
+        }
+
+        .school-name h1 { font-size: 1.5rem; color: var(--accent-deep); }
+        .school-name p { font-size: 0.8rem; color: var(--text-secondary); }
+
+        .theme-toggle {
+            background: var(--card-bg);
+            border: 1px solid var(--accent-medium);
+            border-radius: 40px;
+            padding: 4px;
+            display: flex;
+        }
+
+        .theme-toggle button {
+            background: transparent;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: 0.2s;
+        }
+
+        .theme-toggle button.active {
+            background: var(--accent-medium);
+            color: white;
+        }
+
+        .main-content { padding: 32px; }
+
+        .calculator-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            background: var(--card-bg);
+            padding: 6px;
+            border-radius: 50px;
+            border: 1px solid var(--border-light);
+        }
+
+        .calc-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: 0.2s;
+        }
+
+        .calc-tab.active {
+            background: var(--accent-medium);
+            color: white;
+        }
+
+        .calculator { display: none; }
+        .calculator.active { display: block; }
+
+        .sub-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: var(--card-bg);
+            padding: 4px;
+            border-radius: 40px;
+            width: fit-content;
+        }
+
+        .sub-tab {
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .sub-tab.active {
+            background: var(--accent-light);
+            color: var(--accent-deep);
+            font-weight: 600;
+        }
+
+        .formula-display {
+            background: var(--formula-bg);
+            border-radius: 30px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            color: var(--accent-deep);
+            text-align: center;
+            border: 1px dashed var(--accent-medium);
+            font-weight: 500;
+            transition: 0.3s;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .input-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+        }
+
+        .unit-badge {
+            background: var(--accent-light);
+            color: var(--accent-deep);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 30px;
+            margin-left: 6px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-light);
+            border-radius: 30px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            transition: 0.2s;
+        }
+
+        .input-group input:focus {
+            outline: 2px solid var(--accent-medium);
+            border-color: transparent;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin: 24px 0;
+        }
+
+        .primary-btn {
+            flex: 2;
+            background: var(--accent-medium);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .primary-btn:hover {
+            transform: scale(1.02);
+            background: var(--accent-deep);
+        }
+
+        .secondary-btn {
+            flex: 1;
+            background: transparent;
+            border: 1px solid var(--accent-medium);
+            padding: 14px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: 0.2s;
+        }
+
+        .secondary-btn:hover {
+            background: var(--accent-light);
+            color: var(--accent-deep);
+        }
+
+        .result-card {
+            background: var(--card-bg-solid);
+            border-radius: 30px;
+            padding: 24px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-deep);
+            border: 2px dashed var(--border-light);
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .error {
+            background: rgba(196, 69, 69, 0.1);
+            color: var(--error);
+            padding: 14px;
+            border-radius: 30px;
+            display: none;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            border-left: 4px solid var(--error);
+        }
+
+        .chart-container { 
+            margin-top: 24px; 
+            background: var(--chart-bg); 
+            border-radius: 20px; 
+            padding: 15px;
+            transition: background 0.3s;
+        }
+        
+        .hint-text {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            text-align: center;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="app-header">
+            <div class="school-name">
+                <h1>Haile-Manas Academy</h1>
+                <p>Grade 9 · Formula Display Edition</p>
+            </div>
+            <div class="theme-toggle">
+                <button id="lightModeBtn" class="active">Light</button>
+                <button id="darkModeBtn">Dark</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="calculator-tabs">
+                <div class="calc-tab active" data-calc="transport">Transport</div>
+                <div class="calc-tab" data-calc="interest">Interest</div>
+            </div>
+
+            <div id="transport-calc" class="calculator active">
+                <div class="formula-display" id="transportFormula">
+                    Total Fare = Initial Charge + (Rate × Distance)
+                </div>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Total Fare <span class="unit-badge">Birr</span></label>
+                        <input type="number" id="total" step="any" placeholder="Leave blank">
+                    </div>
+                    <div class="input-group">
+                        <label>Initial Charge <span class="unit-badge">Birr</span></label>
+                        <input type="number" id="initial" step="any" placeholder="Leave blank">
+                    </div>
+                    <div class="input-group">
+                        <label>Rate per km <span class="unit-badge">Birr/km</span></label>
+                        <input type="number" id="rate" step="any" placeholder="Leave blank">
+                    </div>
+                    <div class="input-group">
+                        <label>Distance <span class="unit-badge">km</span></label>
+                        <input type="number" id="distance" step="any" placeholder="Leave blank">
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button class="primary-btn" onclick="calculateTransport()">Calculate</button>
+                    <button class="secondary-btn" onclick="clearFields('transport')">Clear</button>
+                </div>
+                <div id="transportResult" class="result-card"></div>
+                <div id="transportError" class="error"></div>
+                <div class="hint-text">Fill exactly 3 fields — one blank</div>
+            </div>
+
+            <div id="interest-calc" class="calculator">
+                <div class="sub-tabs">
+                    <div class="sub-tab active" data-sub="simple">Simple</div>
+                    <div class="sub-tab" data-sub="compound">Compound</div>
+                </div>
+
+                <div id="simple-interest" class="calculator active">
+                    <div class="formula-display" id="simpleFormula">
+                        Interest = Principal × Rate × Time
+                    </div>
+                    <div class="input-grid">
+                        <div class="input-group"><label>Principal (P) <span class="unit-badge">Birr</span></label><input type="number" id="sP" step="any" placeholder="Leave blank"></div>
+                        <div class="input-group"><label>Rate <span class="unit-badge">%/yr</span></label><input type="number" id="sR" step="any" placeholder="Leave blank"></div>
+                        <div class="input-group"><label>Time <span class="unit-badge">years</span></label><input type="number" id="sT" step="any" placeholder="Leave blank"></div>
+                        <div class="input-group"><label>Interest (I) <span class="unit-badge">Birr</span></label><input type="number" id="sI" step="any" placeholder="Leave blank"></div>
+                    </div>
+                    <div class="button-group">
+                        <button class="primary-btn" onclick="calculateSimple()">Calculate</button>
+                        <button class="secondary-btn" onclick="clearFields('simple')">Clear</button>
+                    </div>
+                    <div id="simpleResult" class="result-card"></div>
+                    <div id="simpleError" class="error"></div>
+                    <div class="hint-text">Fill exactly 3 fields — one blank</div>
+                </div>
+
+                <div id="compound-interest" class="calculator">
+                    <div class="formula-display" id="compoundFormula">
+                        Amount = Principal × (1 + Rate/n)^(n×Time)
+                    </div>
+                    <div class="input-grid">
+                        <div class="input-group"><label>Amount (A) <span class="unit-badge">Birr</span></label><input type="number" id="cA" step="any" placeholder="Leave blank"></div>
+                        <div class="input-group"><label>Principal (P) <span class="unit-badge">Birr</span></label><input type="number" id="cP" step="any" placeholder="Leave blank"></div>
+                        <div class="input-group"><label>Rate <span class="unit-badge">%/yr</span></label><input type="number" id="cR" step="any" placeholder="Leave blank"></div>
+                        <div class="input-group"><label>Time <span class="unit-badge">years</span></label><input type="number" id="cT" step="any" placeholder="Leave blank"></div>
+                        <div class="input-group"><label>Comp/yr <span class="unit-badge">1,2,4,12</span></label><input type="number" id="cN" min="1" value="1" step="1"></div>
+                    </div>
+                    <div class="button-group">
+                        <button class="primary-btn" onclick="calculateCompound()">Calculate</button>
+                        <button class="secondary-btn" onclick="clearFields('compound')">Clear</button>
+                    </div>
+                    <div id="compoundResult" class="result-card"></div>
+                    <div id="compoundError" class="error"></div>
+                    <div class="chart-container"><canvas id="growthChart"></canvas></div>
+                    <div class="hint-text">Fill exactly 4 fields — A or P blank</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart;
+
+        const setTheme = (t) => {
+            document.body.classList.toggle('dark', t === 'dark');
+            document.getElementById('lightModeBtn').classList.toggle('active', t === 'light');
+            document.getElementById('darkModeBtn').classList.toggle('active', t === 'dark');
+            if (chart) {
+                const textColor = t === 'dark' ? '#e2edf7' : '#1a3b5c';
+                chart.options.scales = {
+                    x: { ticks: { color: textColor } },
+                    y: { ticks: { color: textColor } }
+                };
+                chart.update();
+            }
+        };
+        document.getElementById('lightModeBtn').onclick = () => setTheme('light');
+        document.getElementById('darkModeBtn').onclick = () => setTheme('dark');
+
+        function updateFormulas() {
+            const transportFormula = document.getElementById('transportFormula');
+            const simpleFormula = document.getElementById('simpleFormula');
+            const compoundFormula = document.getElementById('compoundFormula');
+            
+            if (document.getElementById('transport-calc').classList.contains('active')) {
+                transportFormula.style.animation = 'none';
+                transportFormula.offsetHeight;
+                transportFormula.style.animation = 'slideDown 0.3s ease';
+            }
+            
+            const activeSub = document.querySelector('.sub-tab.active')?.dataset.sub;
+            if (activeSub === 'simple') {
+                simpleFormula.style.animation = 'none';
+                simpleFormula.offsetHeight;
+                simpleFormula.style.animation = 'slideDown 0.3s ease';
+            } else if (activeSub === 'compound') {
+                compoundFormula.style.animation = 'none';
+                compoundFormula.offsetHeight;
+                compoundFormula.style.animation = 'slideDown 0.3s ease';
+            }
+        }
+
+        document.querySelectorAll('.calc-tab').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.calc-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('transport-calc').classList.toggle('active', tab.dataset.calc === 'transport');
+                document.getElementById('interest-calc').classList.toggle('active', tab.dataset.calc === 'interest');
+                document.querySelectorAll('.error').forEach(e => e.style.display = 'none');
+                setTimeout(updateFormulas, 50);
+            };
+        });
+
+        document.querySelectorAll('.sub-tab').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('simple-interest').classList.toggle('active', tab.dataset.sub === 'simple');
+                document.getElementById('compound-interest').classList.toggle('active', tab.dataset.sub === 'compound');
+                if (tab.dataset.sub !== 'compound' && chart) { chart.destroy(); chart = null; }
+                document.querySelectorAll('.error').forEach(e => e.style.display = 'none');
+                setTimeout(updateFormulas, 50);
+            };
+        });
+
+        function countFilled(ids) {
+            return ids.filter(id => {
+                const v = document.getElementById(id).value;
+                return v !== '' && !isNaN(parseFloat(v)) && isFinite(v);
+            }).length;
+        }
+
+        function calculateTransport() {
+            const T = parseFloat(document.getElementById('total').value);
+            const I = parseFloat(document.getElementById('initial').value);
+            const R = parseFloat(document.getElementById('rate').value);
+            const D = parseFloat(document.getElementById('distance').value);
+            const res = document.getElementById('transportResult');
+            const err = document.getElementById('transportError');
+
+            const ids = ['total','initial','rate','distance'];
+            if (countFilled(ids) !== 3) {
+                err.innerText = 'Fill exactly three fields, leave one empty.';
+                err.style.display = 'block'; res.innerText = ''; return;
+            }
+
+            if (isNaN(R) && D === 0) {
+                err.innerText = 'Cannot find rate because distance is zero.';
+                err.style.display = 'block'; return;
+            }
+            if (isNaN(D) && R === 0) {
+                err.innerText = 'Cannot find distance because rate is zero.';
+                err.style.display = 'block'; return;
+            }
+            if (isNaN(I) && !isNaN(T) && !isNaN(R) && !isNaN(D) && (R * D) > T) {
+                err.innerText = 'Initial charge would be negative.';
+                err.style.display = 'block'; return;
+            }
+            if (!isNaN(T) && !isNaN(I) && !isNaN(D) && isNaN(R) && D === 0) {
+                err.innerText = 'Division by zero (distance is zero).';
+                err.style.display = 'block'; return;
+            }
+            if (!isNaN(T) && !isNaN(I) && !isNaN(R) && isNaN(D) && R === 0) {
+                err.innerText = 'Division by zero (rate is zero).';
+                err.style.display = 'block'; return;
+            }
+            err.style.display = 'none';
+
+            let val;
+            if (isNaN(T)) {
+                val = I + R * D;
+                res.innerText = `Total Fare = ${val.toFixed(2)} Birr`;
+            } else if (isNaN(I)) {
+                val = T - R * D;
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else res.innerText = `Initial Charge = ${val.toFixed(2)} Birr`;
+            } else if (isNaN(R)) {
+                val = (T - I) / D;
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else res.innerText = `Rate = ${val.toFixed(2)} Birr/km`;
+            } else if (isNaN(D)) {
+                val = (T - I) / R;
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else res.innerText = `Distance = ${val.toFixed(2)} km`;
+            }
+        }
+
+        function calculateSimple() {
+            const P = parseFloat(document.getElementById('sP').value);
+            const rPerc = parseFloat(document.getElementById('sR').value);
+            const t = parseFloat(document.getElementById('sT').value);
+            const I = parseFloat(document.getElementById('sI').value);
+            const res = document.getElementById('simpleResult');
+            const err = document.getElementById('simpleError');
+
+            const ids = ['sP','sR','sT','sI'];
+            const filled = countFilled(ids);
+            
+            if (filled !== 3) {
+                err.innerText = 'Fill exactly three fields, leave one empty.';
+                err.style.display = 'block'; res.innerText = ''; return;
+            }
+
+            if (isNaN(P) && (rPerc === 0 || t === 0)) {
+                err.innerText = 'Cannot find P: rate or time is zero.';
+                err.style.display = 'block'; return;
+            }
+            if (isNaN(t) && (P === 0 || rPerc === 0)) {
+                err.innerText = 'Cannot find time: P or rate is zero.';
+                err.style.display = 'block'; return;
+            }
+            if (isNaN(rPerc) && (P === 0 || t === 0)) {
+                err.innerText = 'Cannot find rate: P or time is zero.';
+                err.style.display = 'block'; return;
+            }
+            if (!isNaN(I) && !isNaN(P) && !isNaN(rPerc) && !isNaN(t)) {
+                const calcI = P * (rPerc/100) * t;
+                if (Math.abs(calcI - I) > 0.01) {
+                    err.innerText = 'Values inconsistent with formula I = P·r·t';
+                    err.style.display = 'block'; return;
+                }
+            }
+            err.style.display = 'none';
+
+            const r = rPerc / 100;
+            if (isNaN(I)) {
+                const val = P * r * t;
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else res.innerText = `Interest = ${val.toFixed(2)} Birr`;
+            } else if (isNaN(P)) {
+                const val = I / (r * t);
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else res.innerText = `Principal = ${val.toFixed(2)} Birr`;
+            } else if (isNaN(t)) {
+                const val = I / (P * r);
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else res.innerText = `Time = ${val.toFixed(2)} years`;
+            } else if (isNaN(rPerc)) {
+                const val = (I / (P * t)) * 100;
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else res.innerText = `Rate = ${val.toFixed(2)} % per year`;
+            }
+        }
+
+        function calculateCompound() {
+            const A = parseFloat(document.getElementById('cA').value);
+            const P = parseFloat(document.getElementById('cP').value);
+            const rPerc = parseFloat(document.getElementById('cR').value);
+            const t = parseFloat(document.getElementById('cT').value);
+            const n = parseFloat(document.getElementById('cN').value);
+            const res = document.getElementById('compoundResult');
+            const err = document.getElementById('compoundError');
+
+            const ids = ['cA','cP','cR','cT','cN'];
+            const filled = countFilled(ids);
+            
+            if (filled !== 4) {
+                err.innerText = 'Fill exactly four fields, leave one empty.';
+                err.style.display = 'block'; res.innerText = ''; return;
+            }
+
+            if (n <= 0) {
+                err.innerText = 'Compounds per year must be greater than zero.';
+                err.style.display = 'block'; return;
+            }
+
+            if (isNaN(A)) {
+                if (P === 0) {
+                    err.innerText = 'Principal is zero.';
+                    err.style.display = 'block'; return;
+                }
+                const val = P * Math.pow(1 + (rPerc/100) / n, n * t);
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else {
+                    res.innerText = `Amount = ${val.toFixed(2)} Birr`;
+                    updateChart(P, rPerc/100, t, n);
+                }
+            } else if (isNaN(P)) {
+                const base = 1 + (rPerc/100) / n;
+                if (base <= 0) {
+                    err.innerText = 'Invalid rate.';
+                    err.style.display = 'block'; return;
+                }
+                const factor = Math.pow(base, n * t);
+                if (factor === 0) {
+                    err.innerText = 'Cannot compute principal.';
+                    err.style.display = 'block'; return;
+                }
+                const val = A / factor;
+                if (val < 0) res.innerText = 'Impossible (negative)';
+                else {
+                    res.innerText = `Principal = ${val.toFixed(2)} Birr`;
+                    updateChart(val, rPerc/100, t, n);
+                }
+            } else if (isNaN(rPerc)) {
+                err.innerText = 'Rate cannot be empty when calculating A or P.';
+                err.style.display = 'block';
+            } else if (isNaN(t)) {
+                err.innerText = 'Time cannot be empty when calculating A or P.';
+                err.style.display = 'block';
+            } else {
+                err.innerText = 'Only amount or principal can be empty.';
+                err.style.display = 'block';
+            }
+        }
+
+        function updateChart(P, r, t, n) {
+            const steps = Math.min(20, Math.max(5, Math.ceil(t * 2) + 1));
+            const labels = [];
+            const data = [];
+            for (let i = 0; i <= steps; i++) {
+                let year = (i * t) / steps;
+                labels.push(year % 1 === 0 ? `Yr ${year}` : `Yr ${year.toFixed(1)}`);
+                data.push((P * Math.pow(1 + r / n, n * year)).toFixed(2));
+            }
+            if (chart) chart.destroy();
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            const isDark = document.body.classList.contains('dark');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { 
+                    labels, 
+                    datasets: [{ 
+                        label: 'Amount (Birr)', 
+                        data, 
+                        borderColor: '#3a8bb9', 
+                        backgroundColor: 'rgba(58, 139, 185, 0.1)',
+                        fill: true, 
+                        tension: 0.3 
+                    }] 
+                },
+                options: { 
+                    responsive: true,
+                    scales: {
+                        x: { ticks: { color: isDark ? '#e2edf7' : '#1a3b5c' } },
+                        y: { ticks: { color: isDark ? '#e2edf7' : '#1a3b5c' } }
+                    }
+                }
+            });
+        }
+
+        function clearFields(type) {
+            const ids = type === 'transport' ? ['total','initial','rate','distance'] : 
+                        type === 'simple' ? ['sP','sR','sT','sI'] : ['cA','cP','cR','cT','cN'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            document.querySelectorAll('.result-card').forEach(r => r.innerText = '');
+            document.querySelectorAll('.error').forEach(e => e.style.display = 'none');
+            if (chart) { chart.destroy(); chart = null; }
+        }
+
+        window.calculateTransport = calculateTransport;
+        window.calculateSimple = calculateSimple;
+        window.calculateCompound = calculateCompound;
+        window.clearFields = clearFields;
+        
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    if (document.getElementById('transport-calc').classList.contains('active')) {
+                        calculateTransport();
+                    } else if (document.getElementById('simple-interest').classList.contains('active')) {
+                        calculateSimple();
+                    } else if (document.getElementById('compound-interest').classList.contains('active')) {
+                        calculateCompound();
+                    }
+                }
+            });
+        });
+
+        setTimeout(updateFormulas, 100);
+    </script>
+</body>
+</html>
